@@ -151,7 +151,8 @@ div.btn:hover{background:var(--burgundy);transform:none}
 footer{margin-top:3.5rem;color:var(--muted);font-size:.9rem}
 
 .music{position:fixed;left:1rem;bottom:calc(1rem + env(safe-area-inset-bottom,0px));width:2.8rem;height:2.8rem;border-radius:50%;border:1px solid var(--gold);background:var(--burgundy);color:var(--cream);cursor:pointer;font-size:1rem;line-height:1;z-index:30;transition:background .2s,color .2s,box-shadow .2s}
-.music:hover,.music[aria-pressed="true"]{background:var(--gold);color:var(--bg)}
+.music[aria-pressed="true"]{background:var(--gold);color:var(--bg)}
+@media (hover:hover){.music:hover{background:var(--gold);color:var(--bg)}}
 .music[aria-pressed="true"]{box-shadow:0 0 0 4px rgba(217,164,65,.25)}
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
@@ -360,8 +361,8 @@ dialog#info{background:var(--surface);color:var(--cream);border:1px solid var(--
 <dialog id="info" aria-label="Details"><div class="ic"><img id="ii" alt=""><div><h3 id="it"></h3><p class="tag2" id="itag"></p><p id="idesc"></p><div class="row"><button type="button" class="tool" id="iagain">Another one</button><button type="button" class="tool" id="ix">Close</button></div></div></div></dialog>
 <div class="toast" id="toast" role="status"></div>
 <button type="button" class="totop" id="totop" aria-label="Back to top">&uarr;</button>
-<audio id="bgm" src="song.mp3" loop preload="none"></audio>
-<button type="button" class="music" id="music" aria-label="Play background music" aria-pressed="false"><span aria-hidden="true">&#9654;</span></button>
+<audio id="bgm" src="song.mp3" loop preload="metadata"></audio>
+<button type="button" class="music" id="bgbtn" aria-label="Play background music" aria-pressed="false"><span aria-hidden="true">&#9654;</span></button>
 <script>
 (function(){
 var $=function(s){return document.querySelector(s)},$$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
@@ -419,11 +420,14 @@ window.addEventListener("scroll",function(){tb.classList.toggle("show",window.sc
 tb.onclick=function(){window.scrollTo({top:0,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})};
 
 /* background music */
-var au=$("#bgm"),mb=$("#music"),mi=mb.querySelector("span");
-function mstate(on){mb.setAttribute("aria-pressed",on);mb.setAttribute("aria-label",on?"Pause background music":"Play background music");mi.innerHTML=on?"&#10074;&#10074;":"&#9654;"}
+var au=$("#bgm"),mb=$("#bgbtn"),mi=mb.querySelector("span"),warned=false;
+function mstate(on){mb.setAttribute("aria-pressed",on?"true":"false");mb.setAttribute("aria-label",on?"Pause background music":"Play background music");mi.innerHTML=on?"&#10074;&#10074;":"&#9654;"}
 au.volume=.5;
-mb.addEventListener("click",function(){if(au.paused){var p=au.play();if(p&&p.then){p.then(function(){mstate(true)},function(){mstate(false);toast("Couldn't play the song. Check that song.mp3 sits next to index.html.")})}else{mstate(true)}}else{au.pause();mstate(false)}});
-au.addEventListener("error",function(){mstate(false);toast("Couldn't find song.mp3. Put it next to index.html.")});
+mb.addEventListener("click",function(){if(au.paused){var p=au.play();if(p&&p.catch)p.catch(function(){toast("Couldn't play song.mp3. Check that the file is a real MP3.")})}else{au.pause()}});
+au.addEventListener("play",function(){mstate(true)});
+au.addEventListener("pause",function(){mstate(false)});
+au.addEventListener("waiting",function(){if(!warned){warned=true;toast("Loading the song...")}});
+au.addEventListener("error",function(){mstate(false);toast("Couldn't load song.mp3. Check the file name and format.")});
 
 /* easter eggs */
 var seq=["ArrowUp","ArrowUp","ArrowDown","ArrowDown","ArrowLeft","ArrowRight","ArrowLeft","ArrowRight","b","a"],pos=0;
